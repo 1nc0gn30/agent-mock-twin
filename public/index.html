@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agent Mock Twin v2.7.0 — Offline API Mock &amp; Network Twin for AI Agents</title>
+  <title>Agent Mock Twin v2.8.0 — Offline API Mock &amp; Network Twin for AI Agents</title>
   <meta name="description" content="Autonomous offline API mock server and deterministic LLM/REST network twin for AI agents. Ingests HAR 1.2 and OpenAPI 3.0 with {param} template matching, chaos controls, and 4-tool MCP server.">
 
   <!-- Synchronous Theme & Embed Resolution (Zero FOUC) -->
@@ -32,7 +32,7 @@
   <link rel="canonical" href="https://agent-mock-twin.nullai.tech/">
 
   <!-- OpenGraph Metadata -->
-  <meta property="og:title" content="Agent Mock Twin v2.7.0 — Offline API Mock for AI Agents">
+  <meta property="og:title" content="Agent Mock Twin v2.8.0 — Offline API Mock for AI Agents">
   <meta property="og:description" content="Run autonomous AI agents offline in CI/CD with $0 API token cost, OpenAPI {param} matching, live chaos controls, and 4-tool stdio MCP.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://agent-mock-twin.nullai.tech/">
@@ -42,7 +42,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@1nc0gn30">
   <meta name="twitter:creator" content="@1nc0gn30">
-  <meta name="twitter:title" content="Agent Mock Twin v2.7.0 — $0 Token Cost Network Twin">
+  <meta name="twitter:title" content="Agent Mock Twin v2.8.0 — $0 Token Cost Network Twin">
   <meta name="twitter:description" content="Zero-dependency Python 3.10+ offline API mock server and network twin for AI agents.">
   <meta name="twitter:image" content="https://agent-mock-twin.nullai.tech/assets/banner.png">
 
@@ -55,7 +55,7 @@
         "@type": ["WebApplication", "SoftwareApplication"],
         "@id": "https://agent-mock-twin.nullai.tech/#app",
         "name": "Agent Mock Twin",
-        "softwareVersion": "2.7.0",
+        "softwareVersion": "2.8.0",
         "url": "https://agent-mock-twin.nullai.tech/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
@@ -730,7 +730,7 @@
     <div class="brand-title">
       <img src="/assets/icon.png" alt="Agent Mock Twin Brand Emblem" style="width: 28px; height: 28px; border-radius: 6px;">
       <span>AGENT MOCK TWIN</span>
-      <span class="badge badge-version">v2.7.0</span>
+      <span class="badge badge-version">v2.8.0</span>
       <span class="badge badge-status" id="daemonStatusBadge">● PROBING :8097</span>
     </div>
 
@@ -884,6 +884,8 @@
             <h2 style="font-weight: 700; font-size: 14px; color: var(--text-primary); margin: 0;">✦ Scenario Snapshots</h2>
             <input type="text" id="scenarioName" placeholder="Snapshot name…" maxlength="80" aria-label="Snapshot name" style="flex: 1 1 160px; min-height: 40px; background: var(--bg-secondary, #14161c); color: var(--text-primary); border: 1px solid var(--border-color, #2a2f3a); border-radius: 8px; padding: 8px 10px; font-size: 13px;">
             <button type="button" class="btn btn-primary" id="btnSaveScenario" style="min-height: 40px;">Save Snapshot</button>
+            <button type="button" class="btn btn-secondary" id="btnImportScenario" style="min-height: 40px;">Import .json</button>
+            <input type="file" id="fileImportScenario" accept="application/json,.json" hidden aria-label="Import snapshot JSON file">
           </div>
           <div id="scenarioList" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;"></div>
           <div id="scenarioMsg" role="status" style="font-size: 12px; color: var(--text-muted); margin-top: 6px;"></div>
@@ -1041,6 +1043,7 @@
     window.startSolanaTipSolanaPayment = copySolanaTip;
   </script>
 
+  <script src="/snapshot_share.js"></script>
   <script src="/mock_engine.js"></script>
   <script src="/sovereign_tutorial.js"></script>
 </body>

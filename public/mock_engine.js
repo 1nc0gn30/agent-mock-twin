@@ -443,6 +443,15 @@
     if (btnSaveScenario) {
       btnSaveScenario.addEventListener('click', saveScenario);
     }
+    const btnImportScenario = document.getElementById('btnImportScenario');
+    const fileImportScenario = document.getElementById('fileImportScenario');
+    if (btnImportScenario && fileImportScenario) {
+      btnImportScenario.addEventListener('click', () => fileImportScenario.click());
+      fileImportScenario.addEventListener('change', () => {
+        if (fileImportScenario.files && fileImportScenario.files[0]) importScenariosFile(fileImportScenario.files[0]);
+        fileImportScenario.value = '';
+      });
+    }
     renderScenarioList();
   }
 
@@ -730,13 +739,16 @@
       const btnR = document.createElement('button');
       btnR.type = 'button'; btnR.className = 'btn btn-secondary'; btnR.textContent = 'Restore';
       btnR.addEventListener('click', () => restoreScenario(name));
+      const btnE = document.createElement('button');
+      btnE.type = 'button'; btnE.className = 'btn btn-secondary'; btnE.textContent = 'Export';
+      btnE.addEventListener('click', () => exportScenario(name));
       const btnD = document.createElement('button');
       btnD.type = 'button'; btnD.className = 'btn btn-outline'; btnD.textContent = 'Delete';
       btnD.addEventListener('click', () => {
         const cur = loadScenarios(); delete cur[name]; storeScenarios(cur);
         renderScenarioList(); scenarioMsg(`Deleted snapshot '${name}'.`);
       });
-      wrap.append(label, btnR, btnD);
+      wrap.append(label, btnR, btnE, btnD);
       box.appendChild(wrap);
     });
   }
@@ -755,6 +767,51 @@
     renderRouteTable();
     if (typeof updateTelemetryUI === 'function') updateTelemetryUI();
     scenarioMsg(`Restored snapshot '${name}' (${state.routes.length} routes).`);
+  }
+
+  function exportScenario(name) {
+    if (typeof SnapshotShare === 'undefined') { scenarioMsg('Exporter unavailable (snapshot_share.js failed to load).'); return; }
+    const snap = loadScenarios()[name];
+    if (!snap) { scenarioMsg(`Nothing to export — snapshot '${name}' is gone.`); return; }
+    try {
+      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = SnapshotShare.exportFilename(name);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      scenarioMsg(`Exported snapshot '${name}'.`);
+    } catch (e) { scenarioMsg('Export failed in this browser.'); }
+  }
+
+  function importScenariosFile(file) {
+    if (typeof SnapshotShare === 'undefined') { scenarioMsg('Importer unavailable (snapshot_share.js failed to load).'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const res = SnapshotShare.normalizeImport(String(reader.result || ''));
+        const all = loadScenarios();
+        let added = 0, skipped = 0;
+        for (const [name, snap] of Object.entries(res.snapshots)) {
+          if (all[name]) { skipped++; continue; }
+          const errs = (typeof validateSnapshotClient === 'function') ? validateSnapshotClient({ ...snap, name }) : [];
+          if (errs.length) { skipped++; continue; }
+          all[name] = { ...snap, name };
+          added++;
+        }
+        storeScenarios(all);
+        renderScenarioList();
+        const parts = [`Imported ${added} snapshot${added === 1 ? '' : 's'}.`];
+        if (skipped) parts.push(`${skipped} skipped (exists or invalid).`);
+        if (res.errors.length) parts.push(res.errors.slice(0, 2).join(' '));
+        scenarioMsg(parts.join(' '));
+      } catch (e) { scenarioMsg('Import failed: unreadable file.'); }
+    };
+    reader.onerror = () => scenarioMsg('Import failed: unreadable file.');
+    reader.readAsText(file);
   }
 
   function saveScenario() {

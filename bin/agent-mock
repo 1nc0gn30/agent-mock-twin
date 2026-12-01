@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Portable ZothOS / host shim for agent-mock-twin (v2.7.0)
+# Portable ZothOS / host shim for agent-mock-twin (v2.8.0)
 SCRIPT_PATH="$(readlink -f "$0")"
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 CANDIDATE_FROM_SCRIPT="$(dirname "$SCRIPT_DIR")"

@@ -16,7 +16,7 @@ import time
 import urllib.request
 from typing import Any, Dict, List, Optional
 
-VERSION = "2.7.0"
+VERSION = "2.8.0"
 
 
 def _default_db_path() -> str:

@@ -1,6 +1,6 @@
 {
   "name": "agent-mock-twin",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Offline API mock server and deterministic LLM/REST network twin for AI agents ($0 token spend in CI/CD).",
   "scripts": {
     "start": "python3 server.py --port 8097",
