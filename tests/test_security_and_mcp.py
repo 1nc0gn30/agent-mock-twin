@@ -1,5 +1,5 @@
 """
-test_security_and_mcp.py: Comprehensive v2.6.0 security, CRLF, SIGTERM, template-matching,
+test_security_and_mcp.py: Comprehensive v2.7.0 security, CRLF, SIGTERM, template-matching,
 SQLite WAL, TUI, CLI, and 4-tool stdio MCP tests for agent-mock-twin.
 """
 
@@ -242,7 +242,7 @@ class TestSecurityAndApiHardening(unittest.TestCase):
         self.assertEqual(hdrs.get("x-mock-type"), "template")
         self.assertTrue(json.loads(body)["matched_template"])
 
-        # /health must accurately reflect routes_count, total_hits, saved_dollars, and version 2.6.0
+        # /health must accurately reflect routes_count, total_hits, saved_dollars, and version 2.7.0
         status, _, hbody = self._req("GET", "/health")
         self.assertEqual(status, 200)
         health = json.loads(hbody)

@@ -35,7 +35,7 @@
     <rect x="0" y="0" width="194" height="32" rx="7" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.48)"/>
     <text x="16" y="21" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#34D399">◈ AGENT MOCK TWIN</text>
     <rect x="206" y="0" width="84" height="32" rx="7" fill="rgba(212,175,55,0.16)" stroke="rgba(212,175,55,0.55)"/>
-    <text x="248" y="21" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FDE68A">v2.6.0</text>
+    <text x="248" y="21" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#FDE68A">v2.7.0</text>
     <rect x="302" y="0" width="166" height="32" rx="7" fill="rgba(34,211,238,0.12)" stroke="rgba(34,211,238,0.42)"/>
     <text x="385" y="21" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700" fill="#67E8F9">● 127.0.0.1:8097</text>
   </g>

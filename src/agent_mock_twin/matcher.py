@@ -23,6 +23,67 @@ VALID_CHAOS_TYPES = (
 
 DETERMINISTIC_EPOCH = 1700000000
 
+VALID_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
+
+SNAPSHOT_SCHEMA_VERSION = 1
+
+
+def validate_snapshot(data: Any) -> Tuple[bool, List[str]]:
+    """Validate a scenario snapshot dict without raising.
+
+    Shape: ``{"version": 1, "name": str, "routes": [...], "config": {...}}``.
+    Returns ``(ok, errors)``; empty errors means valid.
+    """
+    errors: List[str] = []
+    if not isinstance(data, dict):
+        return False, ["snapshot must be a JSON object"]
+    if data.get("version") != SNAPSHOT_SCHEMA_VERSION:
+        errors.append("unsupported snapshot version (want %d)" % SNAPSHOT_SCHEMA_VERSION)
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip() or len(name) > 80:
+        errors.append("name must be 1-80 characters")
+    routes = data.get("routes")
+    if not isinstance(routes, list) or not routes:
+        errors.append("routes must be a non-empty array")
+    else:
+        for i, r in enumerate(routes[:200]):
+            if not isinstance(r, dict):
+                errors.append("routes[%d] must be an object" % i)
+                continue
+            method = str(r.get("method", "GET")).upper()
+            if method not in VALID_METHODS:
+                errors.append("routes[%d] has unknown method %r" % (i, r.get("method")))
+            path = r.get("path", "")
+            if not isinstance(path, str) or not path.startswith("/"):
+                errors.append("routes[%d] path must start with '/'" % i)
+            try:
+                status = int(r.get("response_status", 200))
+            except (TypeError, ValueError):
+                status = -1
+            if not 100 <= status <= 599:
+                errors.append("routes[%d] has out-of-range status" % i)
+            try:
+                lat = int(r.get("latency_ms", 0))
+            except (TypeError, ValueError):
+                lat = -1
+            if not 0 <= lat <= 30000:
+                errors.append("routes[%d] latency_ms must be 0-30000" % i)
+            chaos = r.get("chaos")
+            if chaos not in (None, "", "off") and chaos not in VALID_CHAOS_TYPES:
+                errors.append("routes[%d] has unknown chaos type %r" % (i, chaos))
+    config = data.get("config")
+    if config is not None:
+        if not isinstance(config, dict):
+            errors.append("config must be an object")
+        else:
+            for key in ("base_latency_ms", "failure_rate", "chaos_enabled"):
+                if key in config:
+                    try:
+                        float(config[key])
+                    except (TypeError, ValueError):
+                        errors.append("config.%s must be numeric" % key)
+    return (len(errors) == 0, errors)
+
 
 def _match_path_template(template_path: str, actual_path: str) -> Optional[Tuple[int, Dict[str, str]]]:
     """Safe literal-segment OpenAPI `{param}` matcher (zero arbitrary regex -> ReDoS-proof).

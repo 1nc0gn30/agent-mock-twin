@@ -1,4 +1,4 @@
-# Agent Mock Twin (`v2.6.0`)
+# Agent Mock Twin (`v2.7.0`)
 
 ![Agent Mock Twin Hero Banner](public/assets/banner.png)
 
@@ -94,7 +94,7 @@ Control-plane routes enforce loopback `Host` validation and strict local `Origin
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/` | Dual-theme Web Dashboard (`public/index.html`, zero `ACAO`) |
-| `GET` | `/health`, `/api/health`, `/status` | Service health, `version: "2.6.0"`, `routes_count`, `total_hits`, `saved_dollars` |
+| `GET` | `/health`, `/api/health`, `/status` | Service health, `version: "2.7.0"`, `routes_count`, `total_hits`, `saved_dollars` |
 | `GET` | `/api/stats` | Detailed hit counters, saved tokens, USD saved, providers, match-tier breakdown |
 | `GET` | `/api/routes` | List active mock routes stored in SQLite WAL |
 | `GET` | `/api/hits?limit=50` | Recent intercepted hits (`limit` strictly integer, clamped `1..500`) |

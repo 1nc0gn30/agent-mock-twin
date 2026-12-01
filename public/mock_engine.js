@@ -1,5 +1,5 @@
 /**
- * mock_engine.js: Client-side Engine for Agent Mock Twin v2.6.0.
+ * mock_engine.js: Client-side Engine for Agent Mock Twin v2.7.0.
  * Handles HAR 1.2 / OpenAPI 3.0 ingestion, live :8097 backend sync, deduplicated SSE telemetry,
  * real latency/jitter/chaos controls, dual-theme canvas rendering, and offline browser fallback.
  * Zero external dependencies.
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2.6.0';
+  const VERSION = '2.7.0';
   const USD_PER_1K_TOKENS = 0.005;
 
   const state = {
@@ -424,7 +424,7 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showNotification('CI Docker bundle exported (v2.6.0).');
+        showNotification('CI Docker bundle exported (v2.7.0).');
       });
     }
 
@@ -439,6 +439,11 @@
     if (btnClearAll) {
       btnClearAll.addEventListener('click', clearAllRoutesAndHits);
     }
+    const btnSaveScenario = document.getElementById('btnSaveScenario');
+    if (btnSaveScenario) {
+      btnSaveScenario.addEventListener('click', saveScenario);
+    }
+    renderScenarioList();
   }
 
   function scheduleConfigSync(immediate) {
@@ -659,6 +664,112 @@
       });
     });
     return routes;
+  }
+
+  const SCENARIO_KEY = 'mocktwin_scenarios_v1';
+  const SCENARIO_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
+  const SCENARIO_CHAOS = ['429_rate_limit', '500_internal_error', '503_service_unavailable', 'timeout_hang'];
+
+  function validateSnapshotClient(snap) {
+    const errs = [];
+    if (!snap || typeof snap !== 'object') return ['snapshot must be an object'];
+    if (snap.version !== 1) errs.push('unsupported snapshot version (want 1)');
+    if (typeof snap.name !== 'string' || !snap.name.trim() || snap.name.length > 80) errs.push('name must be 1-80 characters');
+    if (!Array.isArray(snap.routes) || !snap.routes.length) errs.push('routes must be a non-empty array');
+    else snap.routes.slice(0, 200).forEach((r, i) => {
+      if (!r || typeof r !== 'object') { errs.push(`routes[${i}] must be an object`); return; }
+      if (!SCENARIO_METHODS.includes(String(r.method || 'GET').toUpperCase())) errs.push(`routes[${i}] has unknown method`);
+      if (typeof r.path !== 'string' || !r.path.startsWith('/')) errs.push(`routes[${i}] path must start with '/'`);
+      const st = parseInt(r.response_status ?? 200, 10);
+      if (!Number.isFinite(st) || st < 100 || st > 599) errs.push(`routes[${i}] has out-of-range status`);
+      const lat = parseInt(r.latency_ms ?? 0, 10);
+      if (!Number.isFinite(lat) || lat < 0 || lat > 30000) errs.push(`routes[${i}] latency_ms must be 0-30000`);
+      const ch = r.chaos;
+      if (ch !== undefined && ch !== null && ch !== '' && ch !== 'off' && !SCENARIO_CHAOS.includes(ch)) errs.push(`routes[${i}] has unknown chaos type`);
+    });
+    return errs;
+  }
+
+  function loadScenarios() {
+    try {
+      const raw = window.localStorage.getItem(SCENARIO_KEY);
+      const d = raw ? JSON.parse(raw) : {};
+      return (d && typeof d === 'object') ? d : {};
+    } catch (e) { return {}; }
+  }
+
+  function storeScenarios(all) {
+    try { window.localStorage.setItem(SCENARIO_KEY, JSON.stringify(all || {})); } catch (e) {}
+  }
+
+  function scenarioMsg(txt) {
+    const el = document.getElementById('scenarioMsg');
+    if (el) el.textContent = txt;
+  }
+
+  function renderScenarioList() {
+    const box = document.getElementById('scenarioList');
+    if (!box) return;
+    box.textContent = '';
+    const all = loadScenarios();
+    const names = Object.keys(all);
+    if (!names.length) {
+      const s = document.createElement('span');
+      s.style.cssText = 'font-size:12px;color:var(--text-muted)';
+      s.textContent = 'No snapshots yet — load routes, then save one.';
+      box.appendChild(s);
+      return;
+    }
+    names.sort().forEach((name) => {
+      const wrap = document.createElement('span');
+      wrap.style.cssText = 'display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border-color,#2a2f3a);border-radius:8px;padding:6px 8px;font-size:12px;';
+      const label = document.createElement('strong');
+      const snap = all[name];
+      const n = Array.isArray(snap.routes) ? snap.routes.length : 0;
+      label.textContent = `${name} (${n} routes)`;
+      const btnR = document.createElement('button');
+      btnR.type = 'button'; btnR.className = 'btn btn-secondary'; btnR.textContent = 'Restore';
+      btnR.addEventListener('click', () => restoreScenario(name));
+      const btnD = document.createElement('button');
+      btnD.type = 'button'; btnD.className = 'btn btn-outline'; btnD.textContent = 'Delete';
+      btnD.addEventListener('click', () => {
+        const cur = loadScenarios(); delete cur[name]; storeScenarios(cur);
+        renderScenarioList(); scenarioMsg(`Deleted snapshot '${name}'.`);
+      });
+      wrap.append(label, btnR, btnD);
+      box.appendChild(wrap);
+    });
+  }
+
+  function restoreScenario(name) {
+    const all = loadScenarios();
+    const snap = all[name];
+    const errs = validateSnapshotClient(snap);
+    if (errs.length) { scenarioMsg(`Snapshot '${name}' failed validation: ${errs[0]}`); renderScenarioList(); return; }
+    state.routes = snap.routes.map((r) => ({ ...r, method: String(r.method || 'GET').toUpperCase() }));
+    if (snap.config && Number.isFinite(Number(snap.config.base_latency_ms))) {
+      state.latencyMs = Math.max(0, Math.min(30000, parseInt(snap.config.base_latency_ms, 10) || 0));
+      if (elLatencySlider) elLatencySlider.value = String(state.latencyMs);
+      if (elLatencyDisplay) elLatencyDisplay.textContent = `${state.latencyMs}ms`;
+    }
+    renderRouteTable();
+    if (typeof updateTelemetryUI === 'function') updateTelemetryUI();
+    scenarioMsg(`Restored snapshot '${name}' (${state.routes.length} routes).`);
+  }
+
+  function saveScenario() {
+    const input = document.getElementById('scenarioName');
+    const name = (input && input.value.trim()) || '';
+    if (!state.routes.length) { scenarioMsg('Nothing to snapshot — load routes first.'); return; }
+    const snap = { version: 1, name, routes: state.routes, config: { base_latency_ms: state.latencyMs || 0 } };
+    const errs = validateSnapshotClient(snap);
+    if (errs.length) { scenarioMsg(`Cannot save: ${errs[0]}`); return; }
+    const all = loadScenarios();
+    all[name] = snap;
+    storeScenarios(all);
+    if (input) input.value = '';
+    renderScenarioList();
+    scenarioMsg(`Saved snapshot '${name}' (${snap.routes.length} routes).`);
   }
 
   function mergeRoutes(newRoutes) {

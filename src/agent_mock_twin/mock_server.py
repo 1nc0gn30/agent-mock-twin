@@ -30,7 +30,7 @@ from .parser import (
 )
 from .storage import MockStorage
 
-VERSION = "2.6.0"
+VERSION = "2.7.0"
 MAX_BODY_BYTES = 2 * 1024 * 1024  # 2 MiB hard cap
 
 _LOCAL_ORIGIN_RE = re.compile(
